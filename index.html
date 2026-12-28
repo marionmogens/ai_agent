@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Toko Jemuran</title>
+<style>
+body{margin:0 auto;max-width:640px;padding:16px;font:16px/1.5 Verdana,sans-serif;background:#eef3fb;color:#14213d}
+#produk{display:flex;gap:12px;border-top:2px solid #14213d;padding-top:14px}
+.tag{flex:1;background:#fff;border:1px solid #14213d;border-radius:20px 20px 4px 4px;padding:12px;text-align:center}
+#log{height:320px;overflow:auto;background:#fff;padding:12px;margin:16px 0 8px}
+#log p{white-space:pre-wrap}.aku{text-align:right;color:#1d4ed8}
+form{display:flex;gap:8px}input{flex:1;padding:10px}button{padding:10px 16px;background:#14213d;color:#fff;border:0}
+</style></head><body>
+<h1>Toko Jemuran</h1>
+<div id="produk"></div>
+<div id="log"></div>
+<form id="f"><input id="pesan" placeholder="Tanya stok, retur, atau pesan" required><button>Kirim</button></form>
+<script>
+const $ = (id) => document.getElementById(id);
+const sesi = crypto.randomUUID();
+
+async function muatProduk() {
+  const data = await (await fetch("/produk")).json();
+  $("produk").replaceChildren(...data.map((p) => {
+    const el = document.createElement("div");
+    el.className = "tag";
+    el.textContent = `${p.nama}, Rp${p.harga.toLocaleString("id-ID")}, stok ${p.stok}`;
+    return el;
+  }));
+}
+
+function tampil(teks, kelas) {
+  const p = document.createElement("p");
+  p.textContent = teks;
+  p.className = kelas;
+  $("log").append(p);
+  $("log").scrollTop = $("log").scrollHeight;
+}
+
+$("f").onsubmit = async (e) => {
+  e.preventDefault();
+  const pesan = $("pesan").value;
+  $("pesan").value = "";
+  tampil(pesan, "aku");
+  const res = await fetch("/chat", { method: "POST", body: JSON.stringify({ sesi, pesan }) });
+  tampil((await res.json()).balasan, "bot");
+  muatProduk();
+};
+
+muatProduk();
+setInterval(muatProduk, 3000);
+</script></body></html>
